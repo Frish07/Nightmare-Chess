@@ -1,6 +1,6 @@
 import {chromium} from '@playwright/test';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
-const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:3000');await page.locator('.square').first().waitFor();
+const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:3000/?classic');await page.locator('.square').first().waitFor();
 const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
 assert(await page.locator('.square').count()===64,'64 squares');assert(await page.locator('#board img').count()===32,'32 pieces');
 async function move(a,b){await page.locator(`[data-square="${a}"]`).click();await page.locator(`[data-square="${b}"]`).click();}
