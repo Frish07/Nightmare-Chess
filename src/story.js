@@ -1,3 +1,4 @@
+import { kitten, hollow, tendrils } from "./cat";
 import { Chess, SQUARES } from "chess.js";
 import { lessons } from "./lessons";
 import { portrait } from "./portrait";
@@ -5,7 +6,8 @@ import { playMove } from "./sound";
 import "./style.css";
 import "./story.css";
 
-if (new URLSearchParams(location.search).has("classic")) import("./main");
+if (new URLSearchParams(location.search).has("classic"))
+  import("./main").then(({ classic }) => classic());
 else run();
 
 function run() {
@@ -21,6 +23,8 @@ function run() {
     coach = $("#teacher"),
     action = $("#action");
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  let claws = [],
+    seal = null;
   let game,
     mode,
     index,
@@ -75,6 +79,8 @@ function run() {
     $("#turn").textContent = label;
   }
   function load(stage, fen) {
+    claws = [];
+    seal = null;
     mode = stage;
     game = new Chess(fen);
     units = null;
@@ -113,7 +119,7 @@ function run() {
           (p.type === "coach"
             ? portrait(true)
             : `<img draggable="false" class="piece" src="/pieces/${p.type === "tree" ? "tree" : p.color + p.type}.svg">`);
-      return `<button data-square="${s}" aria-label="${s} ${p ? p.color + p.type : ""}" class="square ${(i + (i >> 3)) % 2 ? "dark" : "light"} ${last?.includes(s) ? "last-move" : ""} ${selected === s ? "selected" : ""} ${mark ? "danger" : ""}">
+      return `<button data-square="${s}" aria-label="${s} ${p ? p.color + p.type : ""}" class="square ${(i + (i >> 3)) % 2 ? "dark" : "light"} ${last?.includes(s) ? "last-move" : ""} ${selected === s ? "selected" : ""} ${mark ? "danger" : ""} ${claws.includes(s) ? "claw" : ""} ${s === seal ? "seal" : ""} ${mode === "cross" && s[1] === "8" && !mark ? "gate" : ""}">
  ${i % 8 === 0 ? '<span class="rank coordinate">' + s[1] + "</span>" : ""}${i >= 56 ? '<span class="file coordinate">' + s[0] + "</span>" : ""}
  ${img || ""}${legal.includes(s) ? '<span class="legal ' + (p ? "capture" : "") + '"></span>' : ""}${brilliant === s ? '<b class="gem">!!</b>' : ""}</button>`;
     }).join("");
@@ -211,6 +217,7 @@ function run() {
       delete units[from];
       sound();
       draw();
+      if (mode === "cross" || mode === "seals") return trialMove(from, s);
       return mode === "forest" ? grow() : jump();
     }
     const m = await play({ from, to: s, promotion: "q" });
@@ -243,7 +250,8 @@ function run() {
       round = 0;
       talk("Делай первый ход. Я смотрю.");
       ready();
-    } else await duel(m);
+    } else if (mode === "ally") await reflect();
+    else await duel(m);
   }
   board.onclick = (e) => choose(e.target.closest("button")?.dataset.square);
   let drag;
@@ -261,8 +269,8 @@ function run() {
     drag = null;
   };
   start();
-  function point(x, y) {
-    const r = coach.getBoundingClientRect();
+  function point(x, y, source = $(".levi") || coach) {
+    const r = source.getBoundingClientRect();
     return {
       getBoundingClientRect: () => ({
         left: r.left + x * r.width - 3,
@@ -272,14 +280,18 @@ function run() {
       }),
     };
   }
-  async function zap(s) {
-    const r = at(s).getBoundingClientRect();
+  async function beam(source, dest, style = "", burn = false) {
+    const r = dest.getBoundingClientRect();
     const rays = [0.4, 0.6].map((x) => {
-      const p = point(x, 0.415).getBoundingClientRect();
+      const p = point(
+        x,
+        source.id === "cat" ? (style === "curse" ? 0.355 : 0.455) : 0.415,
+        source,
+      ).getBoundingClientRect();
       const dx = r.left + r.width / 2 - p.left - 3,
         dy = r.top + r.height / 2 - p.top - 3;
       const ray = document.createElement("div");
-      ray.className = "ray";
+      ray.className = "ray " + style;
       Object.assign(ray.style, {
         left: p.left + 3 + "px",
         top: p.top + 3 + "px",
@@ -290,9 +302,12 @@ function run() {
       return ray;
     });
     sound(true);
-    at(s).classList.add("burn");
+    if (burn) dest.classList.add("burn");
     await delay(480);
     rays.forEach((el) => el.remove());
+  }
+  async function zap(s, source = $(".levi") || coach, style = "") {
+    await beam(source, at(s), style, true);
     if (units) delete units[s];
     else game.remove(s);
     draw();
@@ -506,10 +521,212 @@ function run() {
     draw();
     await zap(find("k"));
     await zap(find("n"));
+    coach.className = "pair";
+    coach.innerHTML =
+      '<div class="levi">' +
+      portrait(true) +
+      '</div><div id="cat">' +
+      kitten +
+      "</div>";
+    $(".name").textContent = "Леви и котёнок";
+    title("Вторая попытка");
     talk(
-      "Начнём сначала. Будешь играть ровно до тех пор, пока не научишься играть.",
+      "Котёнок: «Слышишь меня? Я верну тебе фигуры. Когда он выстрелит, я отражу луч. Играй!»",
     );
-    await delay(4500);
-    start();
+    await delay(3500);
+    load("ally");
+    round = 0;
+    title("Ответный удар", "Белые · Вы");
+    ready();
+  }
+
+  async function reflect() {
+    round++;
+    const cat = $("#cat");
+    talk(
+      round === 1
+        ? "Леви: «Опять тот же ход? Прощайся с ферзём»."
+        : "Леви: «Уйди с дороги!»",
+    );
+    await delay(1100);
+    await beam($(".levi"), cat);
+    cat.animate([{ filter: "brightness(3)" }, { filter: "none" }], {
+      duration: 480,
+    });
+    const black = SQUARES.filter(
+      (s) => get(s)?.color === "b" && get(s).type !== "k",
+    );
+    const target = black.sort(
+      (a, b) => values[get(b).type] - values[get(a).type],
+    )[0];
+    if (target) await zap(target, cat, "reflected");
+    const balance = SQUARES.reduce((score, s) => {
+      const p = get(s);
+      return p ? score + (p.color === "w" ? 1 : -1) * values[p.type] : score;
+    }, 0);
+    title("Ответный удар", "Материал " + (balance >= 0 ? "+" : "") + balance);
+    const replies = game.moves({ verbose: true });
+    if ((balance > 0 && round >= 3) || !replies.length || round >= 6)
+      return captureCat();
+    const safe = replies.filter((m) => !m.san.includes("#") && !m.captured);
+    await play(rand(safe.length ? safe : replies));
+    if (game.isGameOver()) return captureCat();
+    talk(
+      round === 1
+        ? "Котёнок: «Видишь? Твой ферзь цел. Смотри, что стало с его ферзём!»"
+        : "Котёнок: «Мы впереди! Ещё один ход…»",
+    );
+    ready(game.isCheck() ? "Шах · Ваш ход" : "Ваш ход");
+  }
+
+  async function captureCat() {
+    lock("Преимущество белых");
+    talk("Леви: «Ты выигрываешь? А ведь я не разрешал тебе брать помощника».");
+    await delay(2100);
+    $(".levi").innerHTML = tendrils + portrait(true, true);
+    coach.insertAdjacentHTML(
+      "beforeend",
+      `<svg class="grip" viewBox="0 0 400 200"><path d="M75 143Q100 30 225 90T350 120Q370 160 273 140"/><path d="M123 150Q216 221 304 152T279 72"/></svg>`,
+    );
+    sound(true);
+    await delay(1500);
+    $("#cat").innerHTML = hollow;
+    coach.classList.add("corrupt");
+    $(".name").textContent = "Леви и Кот";
+    await delay(850);
+    $(".grip").remove();
+    talk("Кот: «Я верну тебе фигуры. По одной. В коробку».");
+    await delay(1800);
+    const pieces = victims();
+    for (let i = 0; i < pieces.length; i += 2) {
+      await Promise.all(
+        pieces
+          .slice(i, i + 2)
+          .map((s, j) => zap(s, j ? $("#cat") : $(".levi"), j ? "curse" : "")),
+      );
+    }
+    await zap(find("k"), $("#cat"), "curse");
+    lock("Победа Леви и Кота");
+    talk("Леви: «Вот теперь нас двое. Посмотрим, как далеко ты уйдёшь».");
+    await delay(2500);
+    trial("cross");
+  }
+
+  function trial(stage) {
+    load(stage);
+    round = 0;
+    units =
+      stage === "cross"
+        ? { e1: { color: "w", type: "k" } }
+        : { b1: { color: "w", type: "n" } };
+    talk(
+      stage === "cross"
+        ? "Доведи короля до золотого края. Красные клетки простреливает Леви, фиолетовые сторожит Кот. Удар отбросит тебя назад."
+        : "Разбей конём три золотые печати. Леви и Кот меняют ловушки после каждого хода. Попадание вернёт коня на прежнюю клетку.",
+    );
+    traps();
+  }
+
+  function knightStep(pos, goal) {
+    const queue = [goal],
+      seen = new Set(queue);
+    for (const square of queue) {
+      for (const next of SQUARES) {
+        const [x, y] = offsets(square, next);
+        if (x * y !== 2 || seen.has(next)) continue;
+        if (next === pos) return square;
+        queue.push(next);
+        seen.add(next);
+      }
+    }
+  }
+
+  function traps() {
+    const cross = mode === "cross";
+    const pos = find(cross ? "k" : "n");
+    const movesNow = moves(pos);
+    // Keep a forward exit open and both attacks visible even in a corner.
+    const forward = cross ? movesNow.filter((t) => t[1] > pos[1]) : movesNow;
+    if (!cross && !seal)
+      seal = rand(
+        SQUARES.filter(
+          (t) => t !== pos && !forward.includes(t) && distance(t, pos) > 3,
+        ),
+      );
+    const escape = cross
+      ? rand(forward)
+      : forward.includes(seal)
+        ? seal
+        : knightStep(pos, seal);
+
+    const unsafe = movesNow.filter((t) => t !== escape);
+    const laser = rand(unsafe);
+    const paw =
+      rand(unsafe.filter((t) => t !== laser)) ||
+      rand(SQUARES.filter((t) => ![pos, escape, laser].includes(t)));
+    const columns = SQUARES.filter(
+      (t) => t[0] === laser[0] && ![escape, paw, pos].includes(t),
+    );
+    claws = SQUARES.filter((t) => {
+      const [x, y] = offsets(paw, t);
+      return x === y && ![escape, pos].includes(t) && !columns.includes(t);
+    });
+    targets = [...columns, ...claws];
+    title(
+      cross ? "Перекрёстный огонь" : "Разрыв печати",
+      cross ? pos[1] + " / 8" : round + " / 3",
+    );
+    $("#notation").textContent = cross
+      ? "Цель · 8-я горизонталь"
+      : "Печать · " + seal;
+    draw();
+    ready(cross ? "Ход короля" : "Ваш ход · Конь");
+  }
+
+  async function trialMove(from, to) {
+    const hit = targets.includes(to);
+    const shot =
+      hit && !claws.includes(to)
+        ? to
+        : rand(targets.filter((s) => !claws.includes(s)));
+    const paw = claws.includes(to) ? to : rand(claws);
+    await Promise.all([
+      beam($(".levi"), at(shot)),
+      beam($("#cat"), at(paw), "curse"),
+    ]);
+    if (hit) {
+      talk(
+        claws.includes(to)
+          ? "Кот: «Поймал. Ещё раз?»"
+          : "Леви: «Снова под луч. Никакого прогресса».",
+      );
+      await fly(at(to).querySelector("img"), at(from), 300);
+      units[from] = units[to];
+      delete units[to];
+    } else if (mode === "cross" && to[1] === "8") {
+      return trial("seals");
+    } else if (to === seal) {
+      seal = null;
+      round++;
+      sound(true);
+      if (round === 3) {
+        targets = [];
+        claws = [];
+        draw();
+        lock("Печати разбиты");
+        title("Разрыв печати", "3 / 3");
+        talk("Кот: «Дверь открыта. Угадай, куда она ведёт?»");
+        await delay(2200);
+        talk(
+          "Леви: «Нужно начать сначала и играть ровно до тех пор, пока не научишься играть».",
+        );
+        await delay(4800);
+        coach.className = "";
+        $(".name").textContent = "Тренер Леви";
+        return start();
+      }
+      talk("Кот: «Хрустнуло. Осталось " + (3 - round) + "».");
+    }
+    traps();
   }
 }

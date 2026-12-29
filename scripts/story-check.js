@@ -17,8 +17,21 @@ try {
       return a;
     };
   });
+  if (process.env.OFFLINE) {
+    await page.route("**/*", (route) =>
+      route.request().isNavigationRequest()
+        ? route.fulfill({
+            path: "Nightmare-Chess.html",
+            contentType: "text/html; charset=utf-8",
+          })
+        : route.abort(),
+    );
+  }
   await page.goto("http://127.0.0.1:3000", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#action");
+  await page.waitForFunction(() =>
+    [...document.images].every((img) => img.naturalWidth > 0),
+  );
   await page.screenshot({ path: "mobile.png" });
   assert(
     await page.evaluate(
@@ -64,17 +77,32 @@ try {
   await ready();
   await move("e2", "e4");
   await ready();
-  assert.equal(await page.locator('#grid img[src*="wq"]').count(), 0);
+  assert.equal(
+    await page.locator('#grid button[aria-label$=" wq"]').count(),
+    0,
+  );
   const seen = new Set();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 100; i++) {
     const phase = await page.innerText("#chapter");
+    if (
+      !seen.has(phase) &&
+      process.env.CAPTURE &&
+      ["Ответный удар", "Перекрёстный огонь"].includes(phase)
+    )
+      await page.screenshot({ path: "../" + phase + ".png" });
     seen.add(phase);
     if (
       phase === "Против Леви" &&
       (await page.innerText("#counter")) === "Ход 5"
     )
-      assert.equal(await page.locator('#grid img[src*="br"]').count(), 1);
+      assert.equal(
+        await page.locator('#grid button[aria-label$=" br"]').count(),
+        1,
+      );
     if (phase === "Тренировка") break;
+    if (phase === "Ответный удар") assert(await page.locator("#cat").count());
+    if (phase === "Перекрёстный огонь")
+      assert(await page.locator(".corrupt .tendrils").count());
     const choice = await page.evaluate(() => {
       const pieces = [
         ...document.querySelectorAll('#grid button[aria-label*=" w"]'),
@@ -86,6 +114,36 @@ try {
         document
           .querySelector('[data-square="' + p.dataset.square + '"]')
           .click();
+        const goal = document.querySelector(".seal");
+        if (goal) {
+          const squares = [...document.querySelectorAll(".square")];
+          const queue = [goal],
+            seen = new Set(queue);
+          const origin = squares.findIndex(
+            (s) => s.dataset.square === p.dataset.square,
+          );
+          for (const square of queue) {
+            const i = squares.indexOf(square);
+            for (const [j, t] of squares.entries()) {
+              if (
+                Math.abs(((i % 8) - (j % 8)) * ((i >> 3) - (j >> 3))) !== 2 ||
+                seen.has(t)
+              )
+                continue;
+              if (j === origin) {
+                if (
+                  !square.querySelector(".legal") ||
+                  square.matches(".danger")
+                )
+                  throw Error("No safe route");
+                square.click();
+                return true;
+              }
+              seen.add(t);
+              queue.push(t);
+            }
+          }
+        }
         const to =
           document.querySelector(".square:not(.danger) .legal") ||
           document.querySelector(".legal");
@@ -103,7 +161,15 @@ try {
     );
   }
   assert.equal(await page.innerText("#chapter"), "Тренировка");
-  assert(seen.has("Лес") && seen.has("Уклонение"));
+  for (const stage of [
+    "Лес",
+    "Уклонение",
+    "Ответный удар",
+    "Перекрёстный огонь",
+    "Разрыв печати",
+  ])
+    assert(seen.has(stage), stage);
+  assert.equal(await page.locator("#cat").count(), 0);
   console.log("Story loop passed");
 } finally {
   await browser.close();

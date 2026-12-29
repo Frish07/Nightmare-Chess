@@ -4,6 +4,7 @@ const icons={Crown,Swords,Volume2,VolumeX,CircleHelp,ShieldCheck,RefreshCw,Users
 import { pieceSvg } from './pieces.js';
 import { playMove } from './sound.js';
 import './style.css';
+export function classic(){
 const names={p:'Пешка',n:'Конь',b:'Слон',r:'Ладья',q:'Ферзь',k:'Король'};
 const game=new Chess();let selected=null,flipped=false,muted=false,pending=null,review=null,ended=null;
 try{const saved=localStorage.getItem('nightmare-pgn');if(saved)game.loadPgn(saved);muted=localStorage.getItem('nightmare-muted')==='true';ended=localStorage.getItem('nightmare-ended')||null;}catch{game.reset();}
@@ -43,3 +44,4 @@ $('#modal').onclick=e=>{if(e.target.closest('[data-close]')){$('#modal').close()
 $('#modal').addEventListener('cancel',()=>pending=null);
 $('#help').onclick=()=>{$('#modal-content').innerHTML=`<span class="eyebrow">ЗА ОДНОЙ ДОСКОЙ</span><h2>Ваш ход.</h2><p>Играйте вдвоём на одном устройстве. Нажмите на свою фигуру, затем на подсвеченное поле, или перетащите её.</p><p>Рокировка выполняется ходом короля на два поля. При превращении пешки выберите новую фигуру. Историю ходов можно просматривать стрелками под списком.</p><button class="primary" data-close>Понятно</button>`;$('#modal').showModal();};
 render();
+}
