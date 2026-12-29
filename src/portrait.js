@@ -1,5 +1,5 @@
 // Both expressions use the same eye anchors for the beam effects.
-export function portrait(angry = false) {
+export function portrait(angry = false, possessed = false) {
   const skin = angry ? "#ffaf86" : "#efb18f",
     hair = angry ? "#180e0f" : "#433432";
   return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -24,5 +24,5 @@ export function portrait(angry = false) {
     )
     .join("")}
   ${angry ? '<path d="M81 117Q100 105 119 117Q100 152 81 117" fill="#240608"/><path d="M84 117Q100 111 116 117L113 121H87Z" fill="white"/>' : '<g stroke="#fff" stroke-width="3" fill="#ffffff30"><rect x="61" y="75" width="35" height="22" rx="10"/><rect x="104" y="75" width="35" height="22" rx="10"/><path d="M96 80H104"/></g><path fill="white" d="M86 116Q100 120 114 116Q100 130 86 116"/>'}
-  </svg>`;
+  ${possessed ? '<g fill="black"><circle cx="80" cy="83" r="16"/><circle cx="120" cy="83" r="16"/></g>' : ""}</svg>`;
 }

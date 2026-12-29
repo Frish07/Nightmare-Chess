@@ -248,7 +248,7 @@
     scale: 0;
   }
 }
-#grid .danger {
+.horror #grid .square.danger {
   background: #ba2d2a;
   box-shadow: inset 0 0 0 2px #ff8774;
 }
@@ -330,5 +330,121 @@
   .strip {
     height: 30px;
     font-size: 12px;
+  }
+}
+#teacher.pair {
+  width: 100%;
+  aspect-ratio: 2;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  display: flex;
+}
+.pair > div {
+  width: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.pair .levi > svg,
+.pair #cat > svg {
+  position: absolute;
+  inset: 0;
+}
+#cat {
+  animation: arrival 0.65s ease-out both;
+}
+@keyframes arrival {
+  from {
+    transform: translateY(25px);
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#teacher .tendrils {
+  transform-origin: bottom;
+  animation: writhe 1.7s ease-in-out infinite alternate;
+}
+@keyframes writhe {
+  from {
+    transform: rotate(-6deg) scale(1.02);
+  }
+  to {
+    transform: rotate(8deg) scale(1.15);
+  }
+}
+#teacher .grip {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  overflow: visible;
+}
+.grip path {
+  stroke: #3d081e;
+  stroke-width: 11;
+  fill: none;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px #ef5353);
+  stroke-dasharray: 500;
+  animation: grab 1.55s both;
+}
+@keyframes grab {
+  from {
+    stroke-dashoffset: 500;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+#teacher.corrupt #cat {
+  background: radial-gradient(ellipse, #000 40%, transparent 72%);
+  animation: arrival 0.55s;
+}
+.ray.reflected {
+  box-shadow:
+    0 0 4px 2px cyan,
+    0 0 16px 6px #00aaff;
+}
+.ray.curse {
+  box-shadow:
+    0 0 4px 2px #b76eff,
+    0 0 16px 6px #7748ff;
+}
+.horror #grid .square.danger.claw {
+  background: #622e89;
+  box-shadow: inset 0 0 0 2px #cb8aff;
+}
+#grid .seal:after {
+  content: "✧";
+  position: absolute;
+  color: #ffdf72;
+  text-shadow: 0 0 7px #ff8400;
+  font-size: clamp(24px, 5vw, 55px);
+  z-index: 3;
+}
+#grid .seal .legal {
+  width: 90%;
+  height: 90%;
+  background: none;
+  border: 3px solid #ffdf72;
+}
+#grid .gate {
+  box-shadow: inset 0 4px #ffdf72;
+}
+@media (max-width: 760px) {
+  #teacher.pair {
+    aspect-ratio: 1;
+    flex-direction: column;
+  }
+  #teacher.pair > div {
+    width: 65%;
+    height: 50%;
+  }
+  #teacher .grip {
+    transform: rotate(90deg);
   }
 }
